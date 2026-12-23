@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeCode Studio — AI Browser Code Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">⚡</span>
+        <span class="brand-name">VibeCode <strong>Studio</strong></span>
+      </div>
+      <div class="project-title-wrap">
+        <input
+          type="text"
+          id="projectTitleInput"
+          class="project-title-input"
+          value="Untitled Vibe App"
+          maxlength="60"
+          aria-label="Project title"
+        />
+        <span id="saveIndicator" class="save-indicator">Saved locally</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="view-switcher" role="tablist" aria-label="Workspace view mode">
+        <button id="viewSplitBtn" class="view-btn active" data-view="split" title="Split Code & Preview">Split</button>
+        <button id="viewCodeBtn" class="view-btn" data-view="code" title="Code Only">Code</button>
+        <button id="viewPreviewBtn" class="view-btn" data-view="preview" title="Preview Only">Preview</button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button id="statusBadge" class="status-badge status-checking" title="Click to configure backend URL or re-check connection">
+        <span class="status-dot"></span>
+        <span id="statusText">Checking backend...</span>
+      </button>
+      <button id="projectsBtn" class="btn btn-ghost" title="Manage Projects">Projects</button>
+      <button id="exportZipBtn" class="btn btn-secondary" title="Download project as ZIP">Export ZIP</button>
+      <button id="authBtn" class="btn btn-primary">Sign In</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace" id="workspace" data-view="split">
+    <!-- LEFT SIDEBAR: AI VIBE CHAT -->
+    <aside class="chat-panel" aria-label="AI Vibe Assistant">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="sparkle">✦</span> AI Vibe Assistant
+        </div>
+        <div class="panel-actions">
+          <select id="templateSelect" class="mini-select" aria-label="Load starter template">
+            <option value="">Templates...</option>
+            <option value="landing">SaaS Landing Page</option>
+            <option value="todo">Modern Task Manager</option>
+            <option value="calculator">Glassmorphism Calculator</option>
+            <option value="portfolio">Developer Portfolio</option>
+          </select>
+          <button id="clearChatBtn" class="icon-btn" title="Clear chat history" aria-label="Clear chat">↺</button>
+        </div>
+      </div>
+
+      <div id="chatMessages" class="chat-messages" aria-live="polite">
+        <div class="chat-msg assistant">
+          <div class="msg-avatar">AI</div>
+          <div class="msg-bubble">
+            <p><strong>Welcome to VibeCode Studio!</strong> Describe any web app, landing page, game, or UI component, and I will generate live HTML, CSS, and JavaScript instantly.</p>
+            <div class="quick-prompts">
+              <button class="chip" data-prompt="Build a sleek dark-mode Pomodoro timer with start, pause, reset, and session counter">Pomodoro Timer</button>
+              <button class="chip" data-prompt="Create an interactive expense tracker with category filter, total balance, and delete option">Expense Tracker</button>
+              <button class="chip" data-prompt="Design a modern weather dashboard UI with mock city switcher and animated cards">Weather Dashboard</button>
+              <button class="chip" data-prompt="Make a responsive quiz app with score tracking, progress bar, and instant feedback">Quiz App</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form id="chatForm" class="chat-form">
+        <div class="chat-input-wrap">
+          <textarea
+            id="promptInput"
+            class="chat-input"
+            rows="2"
+            placeholder="Describe what to build or change... (Enter to send, Shift+Enter for new line)"
+            required
+          ></textarea>
+          <div class="chat-form-footer">
+            <span id="aiModeHint" class="hint-text">Iterative mode: edits current code</span>
+            <button type="submit" id="sendPromptBtn" class="btn btn-primary btn-sm">
+              <span id="sendBtnText">Generate</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </aside>
+
+    <!-- CENTER / RIGHT: EDITOR + LIVE PREVIEW -->
+    <section class="studio-stage">
+      <!-- CODE EDITOR PANE -->
+      <div class="editor-pane" id="editorPane">
+        <div class="panel-header">
+          <div class="file-tabs" role="tablist" aria-label="Code files">
+            <button class="file-tab active" data-file="html" role="tab" aria-selected="true">
+              <span class="dot dot-html"></span>index.html
+            </button>
+            <button class="file-tab" data-file="css" role="tab" aria-selected="false">
+              <span class="dot dot-css"></span>style.css
+            </button>
+            <button class="file-tab" data-file="js" role="tab" aria-selected="false">
+              <span class="dot dot-js"></span>script.js
+            </button>
+          </div>
+          <div class="panel-actions">
+            <button id="undoBtn" class="icon-btn" title="Undo version" disabled>↶</button>
+            <button id="redoBtn" class="icon-btn" title="Redo version" disabled>↷</button>
+            <button id="copyCodeBtn" class="icon-btn" title="Copy active file">📋</button>
+            <button id="runCodeBtn" class="btn btn-success btn-sm" title="Run code (Ctrl+Enter)">▶ Run</button>
+          </div>
+        </div>
+
+        <div class="editor-body">
+          <pre id="lineNumbers" class="line-numbers" aria-hidden="true">1</pre>
+          <textarea
+            id="codeEditor"
+            class="code-textarea"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            aria-label="Code editor"
+          ></textarea>
+        </div>
+
+        <div class="editor-statusbar">
+          <span id="activeFileLabel">index.html</span>
+          <span id="cursorStats">Ln 1, Col 1</span>
+          <span id="versionStats">Version 1/1</span>
+        </div>
+      </div>
+
+      <!-- LIVE PREVIEW PANE -->
+      <div class="preview-pane" id="previewPane">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="live-dot"></span> Live Preview
+          </div>
+          <div class="viewport-controls">
+            <button class="vp-btn active" data-vp="desktop" title="Desktop viewport">🖥</button>
+            <button class="vp-btn" data-vp="tablet" title="Tablet viewport (768px)">📱</button>
+            <button class="vp-btn" data-vp="mobile" title="Mobile viewport (390px)">📲</button>
+          </div>
+          <div class="panel-actions">
+            <button id="toggleConsoleBtn" class="btn btn-ghost btn-sm" title="Toggle preview console">
+              Console <span id="consoleCount" class="badge-count hidden">0</span>
+            </button>
+            <button id="refreshPreviewBtn" class="icon-btn" title="Reload preview">↻</button>
+            <button id="openNewTabBtn" class="icon-btn" title="Open preview in new tab">↗</button>
+          </div>
+        </div>
+
+        <!-- RUNTIME ERROR AUTO-FIX BANNER -->
+        <div id="errorBanner" class="error-banner hidden" role="alert">
+          <div class="error-banner-text">
+            <strong>Runtime Error:</strong>
+            <span id="errorBannerMsg"></span>
+          </div>
+          <div class="error-banner-actions">
+            <button id="autoFixBtn" class="btn btn-danger btn-sm">✦ Fix with AI</button>
+            <button id="dismissErrorBtn" class="icon-btn" aria-label="Dismiss error">✕</button>
+          </div>
+        </div>
+
+        <div class="preview-canvas-wrap" id="previewCanvasWrap">
+          <iframe
+            id="previewFrame"
+            class="preview-iframe vp-desktop"
+            title="Live App Preview"
+            sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"
+          ></iframe>
+        </div>
+
+        <!-- CONSOLE DRAWER -->
+        <div id="consoleDrawer" class="console-drawer hidden">
+          <div class="console-header">
+            <span>Preview Console</span>
+            <button id="clearConsoleBtn" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+          <div id="consoleLogs" class="console-logs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BACKEND SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Backend Connection</h2>
+        <button class="icon-btn modal-close" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="backendUrlInput">Backend API URL</label>
+          <input type="url" id="backendUrlInput" class="input" placeholder="http://localhost:5000" />
+          <small class="help-text">Default is <code>http://localhost:5000</code>. Change this when deploying to Render/Railway.</small>
+        </div>
+        <div id="healthDetailsBox" class="health-box">Checking...</div>
+      </div>
+      <div class="modal-footer">
+        <button id="recheckHealthBtn" class="btn btn-secondary">Test Connection</button>
+        <button id="saveBackendUrlBtn" class="btn btn-primary">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="authModalTitle">Sign In to VibeCode Studio</h2>
+        <button class="icon-btn modal-close" data-close="authModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-tabs">
+          <button id="authLoginTab" class="auth-tab active" data-mode="login">Login</button>
+          <button id="authRegisterTab" class="auth-tab" data-mode="register">Register</button>
+        </div>
+        <form id="authForm">
+          <div class="form-group hidden" id="authNameGroup">
+            <label for="authNameInput">Full Name</label>
+            <input type="text" id="authNameInput" class="input" placeholder="Aditya Dube" />
+          </div>
+          <div class="form-group">
+            <label for="authEmailInput">Email</label>
+            <input type="email" id="authEmailInput" class="input" placeholder="you@example.com" required />
+          </div>
+          <div class="form-group">
+            <label for="authPasswordInput">Password</label>
+            <input type="password" id="authPasswordInput" class="input" placeholder="Minimum 6 characters" minlength="6" required />
+          </div>
+          <p id="authErrorMsg" class="form-error hidden"></p>
+          <button type="submit" id="authSubmitBtn" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+        <p class="help-text auth-note">
+          In Guest Mode (without MongoDB), all AI features and local project saves work without signing in. Connect <code>MONGO_URI</code> in backend <code>.env</code> to enable cloud accounts.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECTS DRAWER MODAL -->
+  <div id="projectsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="projectsModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="projectsModalTitle">Saved Projects</h2>
+        <div class="modal-header-actions">
+          <button id="newProjectBtn" class="btn btn-primary btn-sm">+ New Project</button>
+          <button class="icon-btn modal-close" data-close="projectsModal">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="projectsStorageMode" class="storage-pill">Storage: Local Browser (Guest Mode)</div>
+        <div id="projectsList" class="projects-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- SCRIPTS -->
+  <script src="js/config.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/exporter.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/preview.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
