@@ -7,10 +7,12 @@
       return saved.trim().replace(/\/+$/, '');
     }
     // If served directly from Express backend (e.g., http://localhost:5000), use same origin
-    if (window.location.protocol.startsWith('http') && window.location.port === '5000') {
+    if (window.location.protocol.startsWith('http')) {
       return window.location.origin;
     }
     return 'http://localhost:5000';
+
+
   }
 
   window.VibeConfig = {
